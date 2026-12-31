@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1a73e8">
+  <title>LILO WORLD</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Tela de Seleção de Personagem (estilo da 1ª imagem) -->
+  <div id="character-select" class="screen">
+    <div class="logo">
+      <h1>LILO <span>WORLD</span></h1>
+    </div>
+    <div class="select-container">
+      <div class="preview-area">
+        <canvas id="char-preview"></canvas>
+        <div class="preview-platform"></div>
+      </div>
+      <div class="options-panel">
+        <h2>👤 Escolha seu personagem:</h2>
+        <div id="avatar-grid" class="avatar-grid"></div>
+        <div class="name-inputs">
+          <input type="text" id="player-name" placeholder="Nome" maxlength="16" value="Jogador">
+          <input type="text" id="player-nick" placeholder="Apelido" maxlength="12">
+        </div>
+        <button id="btn-confirm" class="btn-primary">Confirmar ✓</button>
+      </div>
+    </div>
+    <div class="side-menu">
+      <button class="menu-item active" data-tab="personagens">👤 Personagens</button>
+      <button class="menu-item" data-tab="roupas">👕 Roupas</button>
+      <button class="menu-item" data-tab="acessorios">🎩 Acessórios</button>
+      <button class="menu-item" data-tab="mochilas">🎒 Mochilas</button>
+      <button class="menu-item" data-tab="veiculos">🚗 Veículos</button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div id="loading" class="screen hidden">
+    <div class="loader">
+      <div class="spinner"></div>
+      <p>Entrando na cidade...</p>
+      <p class="sub">Conectando ao servidor online</p>
+    </div>
+  </div>
+
+  <!-- Jogo -->
+  <div id="game" class="screen hidden">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HUD superior -->
+    <div id="hud-top">
+      <div class="money">💰 <span id="money">12.450</span> <button id="btn-add-money">+</button></div>
+      <div class="stars">⭐ <span id="stars">0</span></div>
+      <button id="btn-settings">⚙️</button>
+    </div>
+
+    <!-- Mini-mapa -->
+    <div id="minimap">
+      <canvas id="minimap-canvas"></canvas>
+      <div class="minimap-icons">
+        <span class="icon home">🏠</span>
+      </div>
+    </div>
+
+    <!-- Controles touch (mobile) -->
+    <div id="touch-controls">
+      <div id="joystick">
+        <div id="joystick-knob"></div>
+      </div>
+      <div class="action-buttons">
+        <button id="btn-run" class="action-btn">🏃</button>
+        <button id="btn-interact" class="action-btn">✋</button>
+        <button id="btn-punch" class="action-btn">👊</button>
+      </div>
+    </div>
+
+    <!-- Missão / Info -->
+    <div id="mission-panel">
+      <span id="mission-text">Bem-vindo a Lilo World! Explore a cidade.</span>
+    </div>
+
+    <!-- Celular / Menu de trabalhos -->
+    <button id="btn-phone">📱</button>
+    <div id="phone" class="hidden">
+      <div class="phone-header">
+        <span>📱 Lilo Phone</span>
+        <button id="btn-close-phone">✕</button>
+      </div>
+      <div class="phone-tabs">
+        <button class="tab active" data-tab="jobs">💼 Trabalhos</button>
+        <button class="tab" data-tab="map">🗺️ Mapa</button>
+        <button class="tab" data-tab="friends">👥 Amigos</button>
+        <button class="tab" data-tab="shop">🛒 Loja</button>
+      </div>
+      <div id="phone-content">
+        <div id="tab-jobs" class="tab-content">
+          <h3>Trabalhos disponíveis</h3>
+          <div class="job-list" id="job-list"></div>
+        </div>
+        <div id="tab-map" class="tab-content hidden">
+          <p>Mapa da cidade (em breve mais detalhes)</p>
+        </div>
+        <div id="tab-friends" class="tab-content hidden">
+          <p>Jogadores online: <span id="online-count">1</span></p>
+          <div id="players-list"></div>
+        </div>
+        <div id="tab-shop" class="tab-content hidden">
+          <p>Loja de roupas e veículos (em desenvolvimento)</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Aviso de conexão -->
+    <div id="connection-status">🟢 Online</div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/fflate.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <!-- Física simples (sem dependência pesada) -->
+  <script src="js/utils.js"></script>
+  <script src="js/characters.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/vehicles.js"></script>
+  <script src="js/npcs.js"></script>
+  <script src="js/jobs.js"></script>
+  <script src="js/multiplayer.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
