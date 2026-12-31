@@ -69,6 +69,59 @@ function updatePreview(charData) {
   selectedCharData = charData;
 }
 
+function setupInitialMenu() {
+  const grid = document.getElementById('avatar-grid');
+  let selectedIdx = 0;
+  let selectedColor = 0x111111;
+
+  if (grid && grid.children.length === 0 && typeof CHARACTERS !== 'undefined') {
+    const icons = ['👦','👧','🧑','👩','🧔','👱‍♀️','😎','🎧'];
+    CHARACTERS.forEach((char, i) => {
+      const div = document.createElement('div');
+      div.className = 'avatar-item' + (i === 0 ? ' selected' : '');
+      div.dataset.id = i;
+      div.textContent = icons[i] || '👤';
+      div.title = char.name;
+      div.addEventListener('click', () => {
+        document.querySelectorAll('.avatar-item').forEach(el => el.classList.remove('selected'));
+        div.classList.add('selected');
+        selectedIdx = i;
+        const data = { ...CHARACTERS[i], clothes: selectedColor || CHARACTERS[i].clothes };
+        updatePreview(data);
+      });
+      grid.appendChild(div);
+    });
+  }
+
+  document.querySelectorAll('.color-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      const hex = btn.dataset.color;
+      selectedColor = parseInt(hex.replace('#', '0x'));
+      if (typeof CHARACTERS !== 'undefined') {
+        const data = { ...CHARACTERS[selectedIdx], clothes: selectedColor };
+        updatePreview(data);
+      }
+    });
+  });
+
+  const confirmBtn = document.getElementById('btn-confirm');
+  if (confirmBtn) {
+    confirmBtn.addEventListener('click', () => {
+      const name = (document.getElementById('player-name')?.value || 'Jogador').trim();
+      const nick = (document.getElementById('player-nick')?.value || '').trim();
+      const baseChar = selectedCharData || (typeof CHARACTERS !== 'undefined' ? CHARACTERS[0] : {});
+      const charData = {
+        ...baseChar,
+        name,
+        nick
+      };
+      startGame(charData);
+    });
+  }
+}
+
 function startGame(charData) {
   console.log('[Lilo] startGame', charData);
   var sel = document.getElementById('character-select');
@@ -89,7 +142,6 @@ function startGame(charData) {
         box.style.display = 'block';
         box.textContent = 'Erro ao iniciar 3D: ' + err.message + '. Tente no Chrome.';
       }
-      // Mostra a tela mesmo assim
       if (game) { game.classList.remove('hidden'); game.style.display = 'block'; }
     }
   }, 1200);
@@ -129,7 +181,6 @@ function initGame(charData) {
   multiplayer = new Multiplayer(player, scene);
   ui = new UI(player, jobs, vehicles);
 
-  // Atualiza dinheiro inicial na HUD
   Events.emit('money', player.money);
 
   window.addEventListener('resize', () => {
@@ -190,7 +241,8 @@ function updateMinimap() {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  // Aguarda um pouco para garantir que o layout calculou o tamanho do canvas
+  setupInitialMenu();
+
   setTimeout(() => {
     try {
       initPreview();
