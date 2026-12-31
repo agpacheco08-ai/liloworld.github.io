@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LILO WORLD</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<form id="criar" action="javascript:void(0)" novalidate>
+<nav id="menu"></nav>
+<section id="painel"><div id="campos"><label>Nome<input id="nome" maxlength="16"></label><label>Sobrenome<input id="sobrenome" maxlength="20"></label><label>Apelido<input id="apelido" maxlength="16"></label></div><div id="opcoes"></div></section>
+<section id="palco"><canvas id="modelo"></canvas><label>Zoom<input type="range" id="zoom" value="0"></label></section>
+<footer><label>Personagem realista (.fbx ou .glb)<input type="file" id="arquivo" accept=".fbx,.glb"></label><p id="erro">Carregando o 3D. Se esta frase não sumir, abra o arquivo no Chrome, com internet.</p><button>Entrar na cidade</button></footer></form>
+<div id="hud" hidden><span id="info"></span><span id="missao"></span></div>
+<button id="celular" hidden>Celular</button><div id="tel" hidden><div id="abas"></div><p id="aviso"></p><div id="lista"></div></div>
+<div id="toque" hidden><div id="joy"><i></i></div><button type="button" id="correr">Correr</button><button type="button" id="acao">Entrar ou sair</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/fflate.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="js/modelo.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/world.js"></script>
+<script src="js/player.js"></script>
+<script src="js/vehicles.js"></script>
+<script src="js/creator.js"></script>
+<script src="js/main.js"></script>
+</body></html>
