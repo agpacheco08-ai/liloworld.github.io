@@ -961,8 +961,8 @@ class Player {
     }
 
     // Limites da cidade
-    this.mesh.position.x = Utils.clamp(this.mesh.position.x, -800, 3100);
-    this.mesh.position.z = Utils.clamp(this.mesh.position.z, -800, 3100);
+    this.mesh.position.x = Utils.clamp(this.mesh.position.x, -1400, 3100);
+    this.mesh.position.z = Utils.clamp(this.mesh.position.z, -1400, 3100);
 
     this.updateCamera(dt);
   }
@@ -1005,8 +1005,8 @@ class Player {
     car.position.add(forward.multiplyScalar(car.userData.speed * dt));
 
     // Limites
-    car.position.x = Utils.clamp(car.position.x, -800, 3100);
-    car.position.z = Utils.clamp(car.position.z, -800, 3100);
+    car.position.x = Utils.clamp(car.position.x, -1400, 3100);
+    car.position.z = Utils.clamp(car.position.z, -1400, 3100);
 
     this.mesh.position.copy(car.position);
     this.mesh.position.y = 0.1;
@@ -2000,7 +2000,7 @@ createSimpleCar = function (color = 0xe53935) {
 
 /* ---------- Cidade ---------- */
 World.prototype.createGround = function () {
-  put(this.scene, new R.PlaneGeometry(1800, 1800), std(0xffffff, { map: noise('#4f8f34', ['#66a843', '#3f7a29', '#80b84e'], 270, 270), roughness: 1 }), 0, 0, 0).rotation.x = -Math.PI / 2;
+  put(this.scene, new R.PlaneGeometry(3000, 3000), std(0xffffff, { map: noise('#4f8f34', ['#66a843', '#3f7a29', '#80b84e'], 450, 450), roughness: 1 }), 0, 0, 0).rotation.x = -Math.PI / 2;
   const blade = new R.ConeGeometry(0.05, 0.45, 3); blade.translate(0, 0.2, 0);
   const inst = new R.InstancedMesh(blade, std(0x6db33f), 9000), o = new R.Object3D();
   const road = v => [-100, -50, 0, 50, 100].some(r => Math.abs(v - r) < 10);
@@ -2087,7 +2087,7 @@ Player.prototype.updateVehicle = function (dt) {
     if (o !== car && l < 3.2 && l > 0) { d.divideScalar(l); o.userData.vel.addScaledVector(d, Math.abs(u.speed) * 0.7); o.position.addScaledVector(d, 3.2 - l); u.speed *= 0.6; }
   });
   npcs.npcs.forEach(n => { const d = n.position.clone().sub(car.position); if (d.length() < 2.6) n.position.addScaledVector(d.setY(0).normalize(), 0.5); });
-  car.position.x = Utils.clamp(car.position.x, -800, 800); car.position.z = Utils.clamp(car.position.z, -800, 800);
+  car.position.x = Utils.clamp(car.position.x, -1400, 1400); car.position.z = Utils.clamp(car.position.z, -1400, 1400);
   u.shell.rotation.z = R.MathUtils.lerp(u.shell.rotation.z, steer * u.speed * 0.003, 0.1);
   u.wheels.forEach((w, i) => { w.rotation.order = 'YXZ'; w.rotation.x += u.speed * dt / 0.42; if (i < 2) w.rotation.y = steer * 0.4; });
   this.mesh.position.copy(car.position);
@@ -2716,7 +2716,7 @@ World.prototype.build = function () {
     for (let k = 0; k < p.count; k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k), n = 1 + Math.sin(x * .09 + y * .07) * Math.cos(z * .08) * .22; p.setXYZ(k, x * n, y, z * n);
       const c = new THREE.Color(y > h * .22 ? 0xf4f8fb : y > -h * .15 ? 0x6f7468 : 0x3f6b3a); col.push(c.r, c.g, c.b); }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
-    const a = i / 46 * Math.PI * 2, r = 1000 + (i % 2) * 90; put(sc, geo, mm, Math.cos(a) * r, h / 2 - 5, Math.sin(a) * r).castShadow = false;
+    const a = i / 46 * Math.PI * 2, r = 1800 + (i % 2) * 90; put(sc, geo, mm, Math.cos(a) * r, h / 2 - 5, Math.sin(a) * r).castShadow = false;
   }
   const parts = [[new THREE.CylinderGeometry(.03, .03, .5, 5), 0x2e7d32, .25], [new THREE.TorusGeometry(.13, .09, 6, 6), 0xffffff, .52], [new THREE.SphereGeometry(.09, 8, 6), 0xffca28, .54]];
   const parks = [[75, 75], [-75, 75], [75, -75], [-125, -125], [250, 150], [-250, 250], [25, 30], [-30, -25]];
@@ -2726,7 +2726,7 @@ World.prototype.build = function () {
     for (let i = 0; i < 800; i++) { const [px, pz] = parks[i % 8], a = i * 2.4, r = 10 + (i % 7) * .55; o.position.set(px + Math.cos(a) * r, y, pz + Math.sin(a) * r); o.updateMatrix(); im.setMatrixAt(i, o.matrix); if (k === 1) im.setColorAt(i, new THREE.Color([0xff4d6d, 0xffeb3b, 0xd05ce3, 0xffffff, 0xff8a50][i % 5])); }
     sc.add(im);
   });
-  dome = new THREE.Mesh(new THREE.SphereGeometry(1300, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { c: { value: new THREE.Color() } },
+  dome = new THREE.Mesh(new THREE.SphereGeometry(2300, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { c: { value: new THREE.Color() } },
     vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: 'uniform vec3 c; varying float h; void main(){ gl_FragColor = vec4(mix(c*1.15, c*vec3(.45,.65,.95), clamp(h*1.6,0.,1.)),1.); }' }));
   sc.add(dome);
@@ -2875,6 +2875,118 @@ initGame = function (data) {
   const mm = document.getElementById('minimap');
   if (mm) { mm.style.top = '6px'; mm.style.left = '165px'; mm.style.transform = 'scale(.55)'; }
   scene.children.filter(o => o.isPoints).forEach(o => o.material.size = .06);
+};
+</script>
+  <script>
+// LILO WORLD - aba de personagem funcional, prédios e casas com interior
+const PICK = {};
+const strapMesh = createCharacterMesh;
+createCharacterMesh = function (c, s) { const g = strapMesh(c, s); if (c.bag) [-.13, .13].forEach(x => box(g, .06, .42, .03, std(c.bag), x, 1.27, .16)); return g; };
+updatePreview = function (c) { basePreview({ ...c, ...PICK }); };
+window.addEventListener('DOMContentLoaded', () => {
+  const grid = document.getElementById('avatar-grid'), people = [...grid.children];
+  let last = { ...CHARACTERS[0] };
+  Events.on('preview-char', d => last = d);
+  const hex = n => '#' + n.toString(16).padStart(6, '0');
+  const colors = (key, list) => list.map(v => [key, v, '', hex(v)]);
+  const TABS = {
+    roupas: [...colors('pants', [0x23262d, 0x2f4f7f, 0x8d7b5a, 0x6b6f76, 0xc62828, 0xf2f2f2]).map(o => (o[2] = 'Calça', o))],
+    acessorios: [['nenhum', '🚫'], ['bone', '🧢'], ['gorro', '🎿'], ['oculos', '🕶️'], ['fone', '🎧']].map(([v, i]) => ['acc', v, i, '#31588a']),
+    mochilas: [['bag', 0, '🚫', '#31588a'], ...colors('bag', [0x222222, 0x1565c0, 0xc62828, 0x2e7d32, 0x8e24aa, 0xff8f00])],
+    veiculos: colors('car', [0xe53935, 0x1e88e5, 0xf5f5f5, 0x111111, 0xffb300, 0x43a047]).map(o => (o[2] = '🚗', o))
+  };
+  function show(tab) {
+    if (!TABS[tab]) return grid.replaceChildren(...people);
+    grid.replaceChildren(...TABS[tab].map(([key, v, label, bg]) => {
+      const d = document.createElement('div'); d.className = 'avatar-item' + (PICK[key] === v ? ' selected' : ''); d.textContent = label; d.style.background = bg;
+      d.onclick = () => { PICK[key] = v; Events.emit('preview-char', last); show(tab); }; return d;
+    }));
+  }
+  document.querySelectorAll('.side-tab').forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+});
+
+/* ---------- Prédios, casas e fábricas com interior ---------- */
+const BUILDS = [];
+const addB = World.prototype.addBuilding;
+World.prototype.addBuilding = function (x, z, w, h, d, color) {
+  const n = SOLID.length; addB.call(this, x, z, w, h, d, color);
+  if (SOLID.length === n) return;
+  const s = SOLID[n]; door(this.scene, s.x, s.z + s.d + .05);
+  BUILDS.push({ name: 'Prédio', x: s.x, z: s.z + s.d + .9, floors: Utils.clamp(Math.round(h / 3.5), 2, 8) });
+};
+const doorMat = std(0x4e342e), houseMats = [0xf1dfc0, 0xc7dbe8, 0xe8c4c4, 0xd3e6c1].map(c => std(c)), roofMat = std(0x9c3d2e), brickMat = std(0x8d6e63);
+const door = (sc, x, z) => box(sc, 1.8, 2.6, .15, doorMat, x, 1.3, z);
+const buildWorld = World.prototype.build;
+World.prototype.build = function () {
+  buildWorld.call(this);
+  const sc = this.scene;
+  [-1300, -1100, -900, 900, 1100, 1300].forEach(r => { this.addRoad(0, r, 2800, 12); this.addRoad(r, 0, 12, 2800); });
+  let i = 0;
+  for (let x = -1200; x <= 1200; x += 200) for (let z = -1200; z <= 1200; z += 200) {
+    if (Math.max(Math.abs(x), Math.abs(z)) < 800) continue;
+    const factory = i % 7 === 0, w = factory ? 20 : 9, h = factory ? 7 : 4;
+    (factory ? [0] : [-22, 22]).forEach(off => {
+      const hx = x + off; box(sc, w, h, 8, factory ? brickMat : houseMats[i % 4], hx, h / 2, z);
+      if (factory) [-6, 6].forEach(a => tube(sc, .8, 1, 7, brickMat, hx + a, h + 3.5, z - 2));
+      else put(sc, new THREE.ConeGeometry(7, 3, 4), roofMat, hx, h + 1.5, z).rotation.y = Math.PI / 4;
+      door(sc, hx, z + 4.05); SOLID.push({ x: hx, z, w: w / 2, d: 4 });
+      BUILDS.push({ name: factory ? 'Fábrica' : 'Casa', x: hx, z: z + 4.9, floors: factory ? 2 : 1 + i % 2 });
+      i++;
+    });
+    if (factory) i++;
+  }
+};
+let inside = null, walls = [], folk = [];
+function clearWalls() { walls.forEach(w => SOLID.splice(SOLID.indexOf(w), 1)); walls = []; folk = []; }
+function floorRoom(b, floor) {
+  clearWalls(); if (store) scene.remove(store);
+  store = new THREE.Group(); store.position.copy(SHOPROOM); scene.add(store);
+  inside = { b, floor };
+  const g = store, X = 3000, Z = 2800, wall = houseMats[(floor + b.floors) % 4], wood = std(0x8a5a33);
+  box(g, 15, .1, 10, std(b.name === 'Fábrica' ? 0x8f9499 : 0xc8a57a), 0, .1, 1.5);
+  const wallAt = (x, z, w, d, h = 2.4) => { box(g, w, h, d, wall, x, h / 2, z); const s = { x: X + x, z: Z + z, w: w / 2, d: d / 2 }; SOLID.push(s); walls.push(s); };
+  wallAt(0, -3.4, 15, .25); wallAt(-7.5, 1.5, .25, 10); wallAt(7.5, 1.5, .25, 10);
+  if (b.name === 'Fábrica') {
+    [-4.5, 0, 4.5].forEach(x => { box(g, 2.2, 1.4, 1.6, std(0x546e7a, { metalness: .6 }), x, .8, -1.5); tube(g, .25, .25, 1.2, std(0xffb300), x, 2, -1.5); });
+    box(g, 11, .4, .9, std(0x222222), 0, .8, 1);
+  } else {
+    [-2.5, 2.5].forEach(x => wallAt(x, -1.8, .2, 3));
+    [-6.1, -1.3, 1.3, 6.1].forEach(x => wallAt(x, -.3, 1.6, .2));
+    [-5, 0, 5].forEach((x, i) => { // um quarto em cada divisão
+      box(g, 1.6, .5, 2, wood, x - 1, .4, -2.2); box(g, 1.5, .2, 1.4, std([0x3f6fb5, 0xb23b3b, 0x2e7d6b][i]), x - 1, .75, -1.9); box(g, 1.2, .18, .4, std(0xffffff), x - 1, .75, -2.9);
+      box(g, .9, 2, .6, wood, x + 1.5, 1.1, -3); box(g, .5, .6, .5, wood, x + .2, .4, -3); ball(g, .2, std(0xffe082, { emissive: 0xaa8833 }), x + .2, .95, -3);
+    });
+    box(g, 2.8, .45, 1, std(0xb23b3b), -5, .35, 4.6); box(g, 2.8, .8, .25, std(0xb23b3b), -5, .75, 5.1); box(g, 2, 1.1, .12, std(0x111111), -5, 1, 1.8);
+    box(g, 1.8, .1, 1.2, wood, 3, .9, 4); box(g, .15, .8, .15, wood, 3, .45, 4); box(g, .9, 2, .8, std(0xeeeeee), 6.8, 1.1, 1.2);
+  }
+  if (b.floors > 1) for (let i = 0; i < 7; i++) box(g, 1.4, .3 * (i + 1), .4, std(0x9e9e9e), 6.6, .15 * (i + 1), 5.6 - i * .4);
+  [[-2, 2], [2, 3]].forEach(([x, z]) => { const m = createCharacterMesh(CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)]); m.position.set(x, 0, z); g.add(m); folk.push({ m, base: x, t: Math.random() * 6 }); });
+  current = { name: `${b.name}: andar ${floor + 1} de ${b.floors}`, items: () => [
+    ...(floor < b.floors - 1 ? [['Subir a escada', 'Subir', () => { closePanel(); floorRoom(b, floor + 1); }]] : []),
+    ...(floor > 0 ? [['Descer a escada', 'Descer', () => { closePanel(); floorRoom(b, floor - 1); }]] : []),
+    ['Voltar para a rua', 'Sair', leave]
+  ] };
+  say(current.name + '. Toque em ✋ para usar a escada.');
+}
+const moveMeta = Player.prototype.update;
+Player.prototype.update = function (dt) {
+  const p = this.mesh.position;
+  if (!this.inVehicle && p.x < 2500) {
+    const b = BUILDS.find(b => Math.abs(p.x - b.x) < 1.2 && Math.abs(p.z - b.z) < 1);
+    if (b) { outside = new THREE.Vector3(b.x, 0, b.z + 2.5); floorRoom(b, 0); this.yaw = 0; p.set(3000, 0, 2804); return; }
+  }
+  moveMeta.call(this, dt);
+  if (inside && (p.x < 2500 || p.z > 2900)) { inside = null; clearWalls(); }
+  folk.forEach(f => { f.t += dt * .5; const x = f.base + Math.sin(f.t) * 1.5; f.m.rotation.y = Math.cos(f.t) > 0 ? Math.PI / 2 : -Math.PI / 2; f.m.position.x = x; animateWalk(f.m, f.t * 2, .8); });
+};
+const shopIn = enterStore;
+enterStore = function (...a) { inside = null; clearWalls(); shopIn(...a); };
+const startMeta = initGame; let metaOn = false;
+initGame = function (data) {
+  Object.assign(data, PICK);
+  startMeta(data); if (metaOn) return; metaOn = true;
+  camera.far = 2600; camera.updateProjectionMatrix();
+  if (PICK.car !== undefined) { const c = createSimpleCar(PICK.car); c.position.set(4, 0, 14); scene.add(c); vehicles.cars.push(c); }
 };
 </script>
   <script>
