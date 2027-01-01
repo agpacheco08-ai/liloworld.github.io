@@ -2506,10 +2506,10 @@ initGame = function (data) {
   const tick = now => {
     requestAnimationFrame(tick);
     const dt = Math.min((now-last)/1000,.05); last = now;
-    hour = (hour + dt/20) % 24; weatherClock += dt;
-    if (weatherClock > 90) { weatherClock = 0; weather = Math.floor(Math.random()*4); }
+    hour = clockHour(); weather = [0,0,1,0,2,1,0,3][Math.floor(Date.now()/90000) % 8];
+    nightLights();
     const day = Utils.clamp(Math.sin((hour-6)/12*Math.PI)*2,0,1), indoor = player.mesh.position.x > 2900;
-    lights.forEach(([l,v]) => l.intensity = v*(indoor ? .9 : (.22+.78*day)*(weather ? .75 : 1)));
+    lights.forEach(([l,v]) => l.intensity = v*(indoor ? .9 : (.8+.2*day)*(weather ? .75 : 1)));
     scene.background.setHex(0x0b1630).lerp(new THREE.Color([0x87ceeb,0x9aa9b8,0x6f7f92,0xcfd5da][weather]), day);
     scene.fog.color.copy(scene.background); scene.fog.near = weather === 3 ? 10 : 100; scene.fog.far = weather === 3 ? 90 : 700;
     rain.visible = weather === 2 && !indoor; rain.position.set(player.mesh.position.x,0,player.mesh.position.z);
@@ -2842,7 +2842,6 @@ initGame = function (data) {
     hour = (now / 20) % 24; weatherClock = 0;
     weather = [0, 0, 1, 0, 2, 1, 0, 3][(Math.floor(now / 90) * 5 + 3) % 8 ^ (Math.floor(now / 720) % 8)];
   };
-  clock();
 };
 </script>
   <script>
@@ -2995,7 +2994,7 @@ const poles = [], CLOCK = 'liloworld/relogio'; let shift = 0;
 const glowTex = canvasTex(64, 64, c => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff2b0'); g.addColorStop(1, '#fff2b000'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
 const glow = new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
 const pool = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-const disc = new THREE.PlaneGeometry(10, 10);
+const disc = new THREE.PlaneGeometry(18, 18);
 const addLamp = World.prototype.addStreetLight;
 World.prototype.addStreetLight = function (x, z) {
   addLamp.call(this, x, z);
@@ -3016,7 +3015,7 @@ UI.prototype.tryInteract = function () {
 const startNight = initGame; let nightOn = false;
 initGame = function (data) {
   startNight(data); if (nightOn) return; nightOn = true;
-  const lamps = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffd98a, 0, 18, 1.5); scene.add(l); return l; });
+  const lamps = [].map(() => { const l = new THREE.PointLight(0xffd98a, 0, 18, 1.5); scene.add(l); return l; });
   let next = 0;
   const loop = now => {
     requestAnimationFrame(loop);
@@ -3029,7 +3028,6 @@ initGame = function (data) {
     }
     lamps.forEach(l => l.intensity = night * 1.6);
   };
-  requestAnimationFrame(loop);
   const wait = setInterval(() => {
     const ws = multiplayer.ws; if (!ws || !multiplayer.connected) return;
     clearInterval(wait);
@@ -3081,19 +3079,40 @@ UI.prototype.tryInteract = function () {
 const start2 = initGame; let on2 = false;
 initGame = function (data) {
   start2(data); if (on2) return; on2 = true;
-  const extra = [0, 1].map(() => { const l = new THREE.PointLight(0xffd27a, 0, 30, 1.2); scene.add(l); return l; });
-  const tag = document.createElement('div'); tag.textContent = 'versão 12';
-  tag.style.cssText = 'position:fixed;bottom:2px;left:4px;color:#fff;font:10px sans-serif;z-index:80;pointer-events:none'; document.body.appendChild(tag);
+  const extra = [].map(() => { const l = new THREE.PointLight(0xffd27a, 0, 30, 1.2); scene.add(l); return l; });
+  const tag = document.createElement('div'); tag.textContent = 'VERSÃO 14';
+  tag.style.cssText = 'position:fixed;top:44px;left:50%;transform:translateX(-50%);color:#ff0;font:bold 13px sans-serif;z-index:80;pointer-events:none'; document.body.appendChild(tag);
+  const moon = new THREE.HemisphereLight(0xcfd8ff, 0x8a7a55, 0); scene.add(moon);
   const loop = () => {
     requestAnimationFrame(loop);
+    moon.intensity = hour < 6.5 || hour > 17.5 ? .55 : 0;
     const night = hour < 6.5 || hour > 17.5;
     lampMesh.forEach(b => b.visible = night);
     const p = player.mesh.position, d = a => (a.x - p.x) ** 2 + (a.z - p.z) ** 2;
     const near = [...poles].sort((a, b) => d(a) - d(b));
     extra.forEach((l, i) => { const q = near[i]; if (q) l.position.set(q.x, 5.5, q.z); l.intensity = night ? 3 : 0; });
   };
-  loop();
 };
+</script>
+  <script>
+// relógio salvo no aparelho e luzes da noite
+shift = Number(localStorage.getItem('lilo-shift')) || 0;
+const oldClock = clockHour;
+let lampSet = null, savedShift = shift;
+function nightLights() {
+  if (savedShift !== shift) { savedShift = shift; localStorage.setItem('lilo-shift', shift); }
+  const night = 1 - Utils.clamp(Math.sin((hour - 6) / 12 * Math.PI) * 2, 0, 1);
+  if (!lampSet) {
+    lampSet = { p: [], sky: new THREE.HemisphereLight(0xdfe6ff, 0x9a8a66, 0), next: 0 };
+    scene.add(lampSet.sky);
+    for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffd27a, 0, 45, 1); scene.add(l); lampSet.p.push(l); }
+  }
+  glow.opacity = night; pool.opacity = night * .8; lampMesh.forEach(b => b.visible = night > .1);
+  lampSet.sky.intensity = night * .6;
+  const now = performance.now(), me = player.mesh.position, d = a => (a.x - me.x) ** 2 + (a.z - me.z) ** 2;
+  if (now > lampSet.next) { lampSet.next = now + 500; [...poles].sort((a, b) => d(a) - d(b)).slice(0, 6).forEach((q, i) => lampSet.p[i].position.set(q.x, 5.5, q.z)); }
+  lampSet.p.forEach(l => l.intensity = night * 2.2);
+}
 </script>
   <script>
     // Fallback se os scripts externos falharem
