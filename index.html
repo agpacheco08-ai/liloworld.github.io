@@ -3042,6 +3042,60 @@ initGame = function (data) {
 };
 </script>
   <script>
+// Correções: lojas sem prédios por cima, postes e sono
+const hitShop = (x, z, w, d) => SHOPS.some(s => Math.abs(x - s[1]) < w + 6 && Math.abs(z - s[2]) < d + 7);
+const addB2 = World.prototype.addBuilding;
+World.prototype.addBuilding = function (x, z, w, h, d, color) {
+  if ([-100, -50, 0, 50, 100].some(r => Math.abs(x - r) < w / 2 + 6 || Math.abs(z - r) < d / 2 + 6)) { x = Math.floor(x / 50) * 50 + 25; z = Math.floor(z / 50) * 50 + 25; }
+  if (hitShop(x, z, w / 2, d / 2) || SOLID.some(s => s.w > 3 && Math.abs(x - s.x) < w / 2 + s.w && Math.abs(z - s.z) < d / 2 + s.d)) return;
+  addB2.call(this, x, z, w, h, d, color);
+};
+const addT2 = World.prototype.addTree;
+World.prototype.addTree = function (x, z) { if (!hitShop(x, z, 1, 1)) addT2.call(this, x, z); };
+const draw2 = drawStore;
+drawStore = function (s) { // loja salva em cima de um prédio vai para o lado livre
+  if (drawn.has(s.id)) return;
+  const busy = () => SOLID.some(o => o.w > 3 && Math.abs(s.x - o.x) < o.w + 4 && Math.abs(s.z - o.z) < o.d + 3);
+  for (let i = 0; i < 20 && busy(); i++) s.z += 5;
+  draw2(s);
+};
+const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0, fog: false });
+const lampMesh = [];
+const addL2 = World.prototype.addStreetLight;
+World.prototype.addStreetLight = function (x, z) {
+  addL2.call(this, x, z);
+  const b = new THREE.Mesh(new THREE.SphereGeometry(.32, 10, 8), bulbMat); b.position.set(x + 1.3, 6.25, z); this.scene.add(b); lampMesh.push(b);
+};
+const inter2 = UI.prototype.tryInteract;
+UI.prototype.tryInteract = function () {
+  const p = player.mesh.position;
+  const bed = inHome() && SAVE.furn.find(f => f[0] === 'Cama' && Math.hypot(p.x - 3000 - f[2], p.z - 3000 - f[3]) < 2.8);
+  if (!bed) return inter2.call(this);
+  ST.sono = 100; save();
+  const h = clockHour();
+  if (h >= 6 && h < 18) return say('Você descansou. Ainda é de dia.');
+  shift = (shift + ((7 - h + 24) % 24) * 20) % 480; hour = clockHour();
+  if (multiplayer.connected) multiplayer.ws.publish(CLOCK, JSON.stringify({ shift }), { retain: true });
+  say('Amanheceu para todos no servidor!');
+};
+const start2 = initGame; let on2 = false;
+initGame = function (data) {
+  start2(data); if (on2) return; on2 = true;
+  const extra = [0, 1].map(() => { const l = new THREE.PointLight(0xffd27a, 0, 30, 1.2); scene.add(l); return l; });
+  const tag = document.createElement('div'); tag.textContent = 'versão 12';
+  tag.style.cssText = 'position:fixed;bottom:2px;left:4px;color:#fff;font:10px sans-serif;z-index:80;pointer-events:none'; document.body.appendChild(tag);
+  const loop = () => {
+    requestAnimationFrame(loop);
+    const night = hour < 6.5 || hour > 17.5;
+    lampMesh.forEach(b => b.visible = night);
+    const p = player.mesh.position, d = a => (a.x - p.x) ** 2 + (a.z - p.z) ** 2;
+    const near = [...poles].sort((a, b) => d(a) - d(b));
+    extra.forEach((l, i) => { const q = near[i]; if (q) l.position.set(q.x, 5.5, q.z); l.intensity = night ? 3 : 0; });
+  };
+  loop();
+};
+</script>
+  <script>
     // Fallback se os scripts externos falharem
     window.addEventListener('error', function(e) {
       var box = document.getElementById('error-box');
