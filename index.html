@@ -3080,7 +3080,7 @@ const start2 = initGame; let on2 = false;
 initGame = function (data) {
   start2(data); if (on2) return; on2 = true;
   const extra = [].map(() => { const l = new THREE.PointLight(0xffd27a, 0, 30, 1.2); scene.add(l); return l; });
-  const tag = document.createElement('div'); tag.textContent = 'VERSÃO 14';
+  const tag = document.createElement('div'); tag.textContent = 'VERSÃO 16';
   tag.style.cssText = 'position:fixed;top:44px;left:50%;transform:translateX(-50%);color:#ff0;font:bold 13px sans-serif;z-index:80;pointer-events:none'; document.body.appendChild(tag);
   const moon = new THREE.HemisphereLight(0xcfd8ff, 0x8a7a55, 0); scene.add(moon);
   const loop = () => {
@@ -3113,6 +3113,202 @@ function nightLights() {
   if (now > lampSet.next) { lampSet.next = now + 500; [...poles].sort((a, b) => d(a) - d(b)).slice(0, 6).forEach((q, i) => lampSet.p[i].position.set(q.x, 5.5, q.z)); }
   lampSet.p.forEach(l => l.intensity = night * 2.2);
 }
+</script>
+  <script>
+// carros realistas e lojas personalizáveis
+let envTex;
+function skyEnv() {
+  if (envTex) return envTex;
+  const face = i => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 0, 64);
+    g.addColorStop(0, i === 3 ? '#555' : '#cfe8ff'); g.addColorStop(.5, i === 2 ? '#bfe0ff' : '#eef5fb'); g.addColorStop(1, i === 2 ? '#bfe0ff' : '#4a4a48'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; };
+  envTex = new THREE.CubeTexture([0, 1, 2, 3, 4, 5].map(face)); envTex.needsUpdate = true; return envTex;
+}
+createSimpleCar = function (color = 0xe53935) {
+  const g = new THREE.Group(), shell = new THREE.Group(); g.add(shell);
+  const env = skyEnv(), paint = std(color, { metalness: .6, roughness: .18, envMap: env }), glass = std(0x223344, { metalness: 1, roughness: .03, envMap: env }),
+    black = std(0x0e0f11, { roughness: .8 }), chrome = std(0xe6e9ec, { metalness: 1, roughness: .15, envMap: env });
+  const side = (draw, w, mat) => { const s = new THREE.Shape(); draw(s);
+    const geo = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: true, bevelSize: .1, bevelThickness: .14, bevelSegments: 5, curveSegments: 20 });
+    geo.translate(0, 0, -w / 2); geo.rotateY(-Math.PI / 2); put(shell, geo, mat, 0, 0, 0); };
+  side(s => { s.moveTo(-2.25, .45); s.lineTo(-1.98, .42); s.absarc(-1.4, .42, .56, Math.PI, 0, true); s.lineTo(.84, .42); s.absarc(1.4, .42, .56, Math.PI, 0, true);
+    s.lineTo(2.2, .45); s.quadraticCurveTo(2.4, .75, 2.1, .84); s.quadraticCurveTo(1.4, 1, .85, 1.04); s.lineTo(-1.5, 1.1); s.quadraticCurveTo(-2.35, 1.08, -2.25, .45); }, 1.72, paint);
+  side(s => { s.moveTo(-1.5, 1.08); s.quadraticCurveTo(-.9, 1.62, -.25, 1.6); s.quadraticCurveTo(.3, 1.58, .95, 1.04); s.lineTo(-1.5, 1.08); }, 1.42, glass);
+  box(shell, 1.46, .06, .75, paint, 0, 1.62, -.4);
+  [-.74, .74].forEach(x => { box(shell, .05, .5, .09, black, x, 1.33, -.42); box(shell, .22, .13, .14, paint, x * 1.4, 1.14, .75); box(shell, .02, .04, .2, chrome, x * 1.35, .93, -.35); });
+  box(shell, .85, .2, .06, black, 0, .66, 2.38); [-.06, .06].forEach(y => box(shell, .8, .025, .02, chrome, 0, .66 + y, 2.42));
+  box(shell, 1.9, .14, .12, black, 0, .47, 2.3); box(shell, 1.9, .14, .12, black, 0, .47, -2.3); box(shell, .5, .14, .02, std(0xffffff), 0, .68, -2.43);
+  [-.68, .68].forEach(x => { ball(shell, .15, std(0xffffee, { emissive: 0xffeeaa }), x, .76, 2.24).scale.set(1.4, .7, .7); box(shell, .42, .12, .06, std(0xff2222, { emissive: 0x990000 }), x, .87, -2.38); tube(shell, .07, .07, .16, chrome, x * .8, .42, -2.36).rotation.x = Math.PI / 2; });
+  box(shell, 1.6, .06, .28, paint, 0, 1.2, -2.1);
+  const wheels = [[-1, 1.4], [1, 1.4], [-1, -1.4], [1, -1.4]].map(([x, z]) => {
+    const w = new THREE.Group(); w.position.set(x * .98, .42, z); g.add(w);
+    put(w, new THREE.TorusGeometry(.3, .13, 12, 24), black, 0, 0, 0).rotation.y = Math.PI / 2;
+    tube(w, .24, .24, .2, black, 0, 0, 0).rotation.z = Math.PI / 2;
+    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; box(w, .05, .24, .07, chrome, x * .12, Math.cos(a) * .12, Math.sin(a) * .12).rotation.x = a; }
+    ball(w, .07, chrome, x * .13, 0, 0); return w;
+  });
+  g.userData = { isCar: true, speed: 0, shell, wheels, vel: new THREE.Vector3(), color };
+  return g;
+};
+const steerBase = Player.prototype.updateVehicle; let angle = 0;
+Player.prototype.updateVehicle = function (dt) {
+  steerBase.call(this, dt);
+  const k = this.keys, j = this.joystick;
+  const want = (k.KeyA || k.ArrowLeft) ? 1 : (k.KeyD || k.ArrowRight) ? -1 : Math.abs(j.x) > .2 ? -Utils.clamp(j.x, -1, 1) : 0;
+  angle += (want * .6 - angle) * Math.min(1, dt * 10);
+  this.inVehicle.userData.wheels.slice(0, 2).forEach(w => { w.rotation.order = 'YXZ'; w.rotation.y = angle; });
+};
+/* ---------- Loja personalizável ---------- */
+const DECO = new Map();
+const IN = { 'Prateleira': [300, (g, x, z) => { box(g, 2, 1.8, .6, std(0x8a6a45), x, .9, z); for (let i = 0; i < 8; i++) box(g, .3, .35, .3, std([0xe53935, 0x43a047, 0x1e88e5, 0xffca28][i % 4]), x - .75 + (i % 4) * .5, i < 4 ? .8 : 2, z + .1); }],
+  'Freezer': [900, (g, x, z) => { box(g, 1.6, 1, .9, std(0xeeeeee), x, .6, z); box(g, 1.5, .08, .8, std(0x81d4fa, { transparent: true, opacity: .6 }), x, 1.14, z); }],
+  'Caixa registradora': [700, (g, x, z) => { box(g, 1.6, 1, .8, std(0x37474f), x, .6, z); box(g, .5, .35, .3, std(0x111111), x, 1.28, z); }],
+  'Planta': [120, (g, x, z) => { tube(g, .25, .18, .4, std(0xb5651d), x, .3, z); ball(g, .45, std(0x388e3c), x, .9, z); }],
+  'Mesa de frutas': [400, (g, x, z) => { box(g, 1.6, .7, 1, std(0x6d4c41), x, .45, z); for (let i = 0; i < 12; i++) ball(g, .16, std([0xe53935, 0xff9800, 0x8bc34a][i % 3]), x - .55 + (i % 4) * .36, .95, z - .3 + Math.floor(i / 4) * .3); }],
+  'Tapete': [200, (g, x, z) => box(g, 2.6, .04, 1.8, std(0x8e24aa), x, .18, z)] };
+const OUT = { 'Vasos de flores': 250, 'Banco': 350, 'Letreiro luminoso': 1500, 'Bandeiras': 300, 'Mesas na calçada': 800 };
+const TINT = [0xf3e9d2, 0xbbdefb, 0xc8e6c9, 0xffcdd2, 0xd1c4e9, 0x546e7a];
+const cycle = v => TINT[(TINT.indexOf(v) + 1) % TINT.length];
+const ownList = () => SAVE.shops || [];
+const decoOf = s => s.deco || DECO.get(s.id) || { in: [], out: [] };
+function outside3d(s) {
+  const g = drawn.get(s.id); if (!g) return;
+  const old = g.getObjectByName('deco'); if (old) g.remove(old);
+  const o = new THREE.Group(); o.name = 'deco'; g.add(o); const d = decoOf(s);
+  if (TINT.includes(d.paint)) { const m = std(d.paint); box(o, 8.1, 3.75, .04, m, 0, 1.9, -2.53); [-4.03, 4.03].forEach(x => box(o, .04, 3.75, 5, m, x, 1.9, 0)); [-3.9, -1.2, 1.2, 3.9].forEach(x => box(o, .25, 3.75, .06, m, x, 1.9, 2.53)); }
+  (d.out || []).slice(0, 5).forEach(n => {
+    if (n === 'Vasos de flores') [-2.6, -1.6, 1.6, 2.6].forEach(x => { box(o, .5, .4, .5, std(0x8d5524), x, .2, 3.9); ball(o, .3, std(x > 0 ? 0xff4d6d : 0xffeb3b), x, .65, 3.9); });
+    if (n === 'Banco') { box(o, 2, .15, .6, std(0x8a5a33), -5.2, .55, 2.6); box(o, 2, .6, .1, std(0x8a5a33), -5.2, .95, 2.35); }
+    if (n === 'Letreiro luminoso') [3.72, 5.48].forEach(y => box(o, 7.8, .14, .14, new THREE.MeshBasicMaterial({ color: 0xff2bd6 }), 0, y, 2.62));
+    if (n === 'Bandeiras') for (let i = 0; i < 12; i++) put(o, new THREE.ConeGeometry(.22, .5, 3), std([0xe53935, 0xffca28, 0x1e88e5][i % 3]), -3.8 + i * .69, 3.5, 2.7).rotation.x = Math.PI;
+    if (n === 'Mesas na calçada') [4.9, 6.4].forEach(x => { tube(o, .55, .55, .08, std(0xffffff), x, .85, 2.6); tube(o, .06, .06, .85, std(0x777777), x, .42, 2.6); });
+  });
+}
+function changed(s) { save(); share(s); outside3d(s); enterBase(s.name, () => ownerRows(s), { x: s.x, z: s.z + 6 }); inside3d(s); ownerMenu(s); }
+const ownerMenu = s => panel('🎨 ' + s.name, ownerRows(s));
+function ownerRows(s) {
+  const d = s.deco = s.deco || { in: [], out: [] };
+  const stock = s.market ? Object.entries(FX).map(([n, f]) => { const cost = Math.ceil(f[0] * .6) * 5; return [`${n}: ${s.stock[n] || 0} (+5 por ${$(cost)})`, 'Comprar', () => { if (pay(cost)) { s.stock[n] = (s.stock[n] || 0) + 5; changed(s); } }]; })
+    : [['Vender produtos nesta loja', 'Ativar', () => { s.market = true; s.stock = {}; MK.set(s.id, s); changed(s); }]];
+  return [...stock,
+    ['Cor das paredes', 'Trocar', () => { d.wall = cycle(d.wall); changed(s); }], ['Cor do piso', 'Trocar', () => { d.floor = cycle(d.floor); changed(s); }], ['Pintura de fora', 'Trocar', () => { d.paint = cycle(d.paint); changed(s); }],
+    ...Object.entries(IN).map(([n, [v]]) => [`Dentro: ${n} - ${$(v)}`, 'Comprar', () => { if (d.in.length >= 10) return say('Loja cheia'); if (pay(v)) { d.in.push(n); changed(s); } }]),
+    ...Object.entries(OUT).map(([n, v]) => [`Fora: ${n} - ${$(v)}`, d.out.includes(n) ? null : 'Comprar', () => { if (pay(v)) { d.out.push(n); changed(s); } }])];
+}
+function inside3d(s) {
+  const d = decoOf(s), wall = TINT.includes(d.wall) && std(d.wall), floor = TINT.includes(d.floor) && std(d.floor);
+  if (wall) [[0, -6.85, 15.8, .04], [-7.85, 0, .04, 13.8], [7.85, 0, .04, 13.8]].forEach(([x, z, w, dd]) => box(store, w, 3, dd, wall, x, 1.5, z));
+  if (floor) box(store, 15.8, .02, 13.8, floor, 0, .16, 0);
+  (d.in || []).slice(0, 10).forEach((n, i) => { if (IN[n]) IN[n][1](store, -4 + (i % 5) * 2, i < 5 ? 0 : 3); });
+}
+const enterBase = enterStore;
+enterStore = function (name, items, door) {
+  const same = q => Math.abs(q.x - door.x) < .1 && Math.abs(q.z + 6 - door.z) < .1;
+  const own = ownList().find(same), s = own || [...MK.values()].find(same);
+  enterBase(name, own ? () => ownerRows(own) : items, door);
+  if (s) inside3d(s);
+  if (own) say('Sua loja: toque em ✋ para comprar produtos e decorar.');
+};
+const start15 = initGame; let on15 = false;
+initGame = function (data) {
+  start15(data); if (on15) return; on15 = true;
+  ownList().forEach(outside3d);
+  const wait = setInterval(() => {
+    const ws = multiplayer.ws; if (!ws || !multiplayer.connected) return;
+    clearInterval(wait);
+    ws.on('message', (t, msg) => {
+      if (!t.startsWith('liloworld/lojas/') || DECO.size > 500) return;
+      try { const s = JSON.parse(msg), d = s.deco;
+        if (!d || !Array.isArray(d.in) || !Array.isArray(d.out) || ownList().some(o => o.id === s.id)) return;
+        DECO.set(s.id, d); setTimeout(() => outside3d({ id: s.id }), 500);
+      } catch (e) { console.warn(e); }
+    });
+    ws.subscribe('liloworld/lojas/+');
+  }, 2000);
+};
+</script>
+  <script>
+// preços e fornecedor, física dos carros e das escadas
+const PRICES = new Map();
+const priceOf = (s, n) => Utils.clamp(Number((s.price || PRICES.get(s.id) || {})[n]) || FX[n][0], 1, 500);
+sell = function (s, n) {
+  if (!FX[n] || !s.stock[n]) return;
+  const v = priceOf(s, n); s.stock[n]--; player.addMoney(v); shareMk(s); say(`${s.name} vendeu ${n} por ${$(v)}`);
+};
+marketItems = s => () => Object.entries(FX).map(([n]) => {
+  const q = s.stock[n] || 0, own = mine().some(m => m.id === s.id), v = priceOf(s, n);
+  return [`${n}: ${$(v)} (estoque ${q})`, !own && q ? 'Comprar' : null, () => {
+    if (!multiplayer.connected) return say('Sem conexão');
+    if (!pay(v)) return;
+    FOOD[n] = (FOOD[n] || 0) + 1; s.stock[n]--; save();
+    multiplayer.ws.publish(SALES + s.id, JSON.stringify({ item: n })); panel('🛒 ' + s.name, marketItems(s)());
+  }];
+});
+function supplier(s) {
+  s.price = s.price || {};
+  panel('📦 Fornecedor: ' + s.name, Object.entries(FX).flatMap(([n, f]) => {
+    const cost = Math.ceil(f[0] * .6) * 5, v = priceOf(s, n), set = x => { s.price[n] = Utils.clamp(x, 1, 500); shareMk(s); supplier(s); };
+    return [[`${n}: estoque ${s.stock[n] || 0}. Compra 5 por ${$(cost)}`, 'Comprar', () => { if (pay(cost)) { s.stock[n] = (s.stock[n] || 0) + 5; shareMk(s); supplier(s); } }],
+      [`Preço de venda: ${$(v)}`, '+ R$ 2', () => set(v + 2)], [`Baixar preço de ${n}`, '- R$ 2', () => set(v - 2)]];
+  }));
+}
+const openMarket = manageMarket;
+manageMarket = function () {
+  const list = SAVE.shops || [];
+  if (!list.length) return openMarket();
+  panel('🛒 Minhas lojas', list.map(s => [s.name, 'Produtos', () => { if (!s.market) { s.market = true; s.stock = {}; MK.set(s.id, s); shareMk(s); } supplier(s); }]));
+};
+/* ---------- Carros: física e detalhes ---------- */
+const car16 = createSimpleCar;
+createSimpleCar = function (color) {
+  const g = car16(color), sh = g.userData.shell, dark = std(0x15171a), chrome = std(0xdfe3e6, { metalness: .9, roughness: .2 });
+  [-1.005, 1.005].forEach(x => { [.55, -.75].forEach(z => box(sh, .01, .5, .025, dark, x, .74, z)); box(sh, .03, .05, .22, chrome, x, .9, .25); box(sh, .03, .12, 1.7, dark, x, .42, 0); });
+  return g;
+};
+let bounce = 0, bv = 0;
+const drive16 = Player.prototype.updateVehicle;
+Player.prototype.updateVehicle = function (dt) {
+  const car = this.inVehicle, u = car.userData, before = u.speed;
+  drive16.call(this, dt);
+  traffic.forEach(t => {
+    const d = t.car.position.clone().sub(car.position), l = d.length();
+    if (l < 3.4 && l > 0) { d.divideScalar(l); const power = Math.abs(u.speed - t.v);
+      t.car.position.addScaledVector(d, 3.4 - l); t.car.userData.vel.addScaledVector(d, power * .8); t.spin = Utils.rand(-1, 1) * power * .15; t.v = 0;
+      car.position.addScaledVector(d, -.2); u.speed *= .5; u.vel.multiplyScalar(.5); }
+  });
+  if (Math.abs(before - u.speed) > 4) bv += Math.min(1.5, Math.abs(before - u.speed) * .08);
+  bv += (-bounce * 90 - bv * 8) * dt; bounce += bv * dt; // suspensão de mola
+  u.shell.position.y += bounce;
+};
+const addTraffic = VehicleSystem.prototype.update;
+VehicleSystem.prototype.update = function (dt) {
+  addTraffic.call(this, dt);
+  traffic.forEach(t => { const u = t.car.userData; t.car.position.addScaledVector(u.vel, dt); u.vel.multiplyScalar(Math.pow(.08, dt));
+    if (t.spin) { t.car.rotation.y += t.spin * dt; t.spin *= Math.pow(.05, dt); if (Math.abs(t.spin) < .05) { t.spin = 0; t.car.rotation.y = Math.round(t.car.rotation.y / (Math.PI / 2)) * Math.PI / 2; } } });
+};
+/* ---------- Escadas sólidas ---------- */
+const room16 = floorRoom;
+floorRoom = function (b, floor) {
+  room16(b, floor);
+  if (b.floors < 2) return;
+  const s = { x: 3006.6, z: 2804.4, w: .75, d: 1.45 }; SOLID.push(s); walls.push(s);
+  box(store, .08, 1, 2.8, std(0x616161), 5.85, 1.9, 4.4).rotation.x = .64;
+};
+</script>
+  <script>
+// visitantes recebem o preço escolhido pelo dono
+const start16 = initGame; let on16 = false;
+initGame = function (data) {
+  start16(data); if (on16) return; on16 = true;
+  const wait = setInterval(() => {
+    const ws = multiplayer.ws; if (!ws || !multiplayer.connected) return;
+    clearInterval(wait);
+    ws.on('message', (t, msg) => {
+      if (!t.startsWith('liloworld/lojas/') || PRICES.size > 500) return;
+      try { const s = JSON.parse(msg); if (s.price && typeof s.price === 'object') PRICES.set(String(s.id), s.price); } catch (e) { console.warn(e); }
+    });
+    ws.subscribe('liloworld/lojas/+');
+  }, 2500);
+};
 </script>
   <script>
     // Fallback se os scripts externos falharem
