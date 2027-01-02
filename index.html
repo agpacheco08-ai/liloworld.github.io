@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#1a73e8">
+  <meta name="theme-color" content="#000000">
   <title>LILO WORLD</title>
   <link rel="manifest" href="manifest.json">
   <!-- CSS externo + CSS CRÍTICO inline (garante visual mesmo se a pasta css falhar) -->
@@ -2506,12 +2506,12 @@ initGame = function (data) {
   const tick = now => {
     requestAnimationFrame(tick);
     const dt = Math.min((now-last)/1000,.05); last = now;
-    hour = clockHour(); weather = [0,0,1,0,2,1,0,3][Math.floor(Date.now()/90000) % 8];
+    hour = clockHour(); weather = [0,0,1,0,2,1,0,3][Math.floor(netNow()/90000) % 8];
     nightLights();
     const day = Utils.clamp(Math.sin((hour-6)/12*Math.PI)*2,0,1), indoor = player.mesh.position.x > 2900;
     lights.forEach(([l,v]) => l.intensity = v*(indoor ? .9 : (.8+.2*day)*(weather ? .75 : 1)));
     scene.background.setHex(0x0b1630).lerp(new THREE.Color([0x87ceeb,0x9aa9b8,0x6f7f92,0xcfd5da][weather]), day);
-    scene.fog.color.copy(scene.background); scene.fog.near = weather === 3 ? 10 : 100; scene.fog.far = weather === 3 ? 90 : 700;
+    scene.fog.color.copy(scene.background); scene.fog.near = weather === 3 ? 10 : 100; scene.fog.far = weather === 3 ? 90 : 480;
     rain.visible = weather === 2 && !indoor; rain.position.set(player.mesh.position.x,0,player.mesh.position.z);
     const a = geo.attributes.position; if (rain.visible) { for (let i = 0; i < a.count; i++) a.setY(i,(a.getY(i)-dt*22+25)%25); a.needsUpdate = true; }
     ST.comida = Math.max(0,ST.comida-dt*.22); ST.agua = Math.max(0,ST.agua-dt*.3); ST.sono = Math.max(0,ST.sono-dt*.12); ST.banho = Math.max(0,ST.banho-dt*.15);
@@ -3002,7 +3002,7 @@ World.prototype.addStreetLight = function (x, z) {
   const d = new THREE.Mesh(disc, pool); d.rotation.x = -Math.PI / 2; d.position.set(x + 1.3, .16, z); this.scene.add(d);
   poles.push({ x: x + 1.3, z });
 };
-const clockHour = () => ((Date.now() / 1000 + shift) / 20) % 24;
+const clockHour = () => ((netNow() / 1000 + shift) / 20) % 24;
 const sleepBase = UI.prototype.tryInteract;
 UI.prototype.tryInteract = function () {
   const before = hour; sleepBase.call(this);
@@ -3080,7 +3080,7 @@ const start2 = initGame; let on2 = false;
 initGame = function (data) {
   start2(data); if (on2) return; on2 = true;
   const extra = [].map(() => { const l = new THREE.PointLight(0xffd27a, 0, 30, 1.2); scene.add(l); return l; });
-  const tag = document.createElement('div'); tag.textContent = 'VERSÃO 16';
+  const tag = document.createElement('div'); tag.textContent = 'VERSÃO 17';
   tag.style.cssText = 'position:fixed;top:44px;left:50%;transform:translateX(-50%);color:#ff0;font:bold 13px sans-serif;z-index:80;pointer-events:none'; document.body.appendChild(tag);
   const moon = new THREE.HemisphereLight(0xcfd8ff, 0x8a7a55, 0); scene.add(moon);
   const loop = () => {
@@ -3096,7 +3096,7 @@ initGame = function (data) {
 </script>
   <script>
 // relógio salvo no aparelho e luzes da noite
-shift = Number(localStorage.getItem('lilo-shift')) || 0;
+shift = 0; // vale o horário do servidor
 const oldClock = clockHour;
 let lampSet = null, savedShift = shift;
 function nightLights() {
@@ -3308,6 +3308,99 @@ initGame = function (data) {
     });
     ws.subscribe('liloworld/lojas/+');
   }, 2500);
+};
+</script>
+  <script>
+// V17: horário de rede, tela cheia, PC, casas e lojas distantes, mapa e desempenho
+const MOBILE = matchMedia('(pointer: coarse)').matches;
+let skew = 0;
+const netNow = () => Date.now() + skew;
+fetch(location.href.split('#')[0], { method: 'HEAD', cache: 'no-store' }).then(r => { const d = Date.parse(r.headers.get('date')); if (d) skew = d + 500 - Date.now(); }).catch(e => console.warn(e));
+/* ---------- Lojas distantes ---------- */
+const food = list => () => list.map(([n, v]) => [`${n} - ${$(v)} (na geladeira: ${FOOD[n] || 0})`, 'Comprar', () => { if (pay(v)) { FOOD[n] = (FOOD[n] || 0) + 1; save(); say(n + ' foi para a geladeira'); } }]);
+const care = () => [['Remédio (+30 vida) - R$ 60', 'Comprar', () => { if (pay(60)) ST.vida = Math.min(100, ST.vida + 30); }]];
+[['Padaria', 450, 422, food([['Sanduíche', 16], ['Suco', 10]])], ['Farmácia', -450, 422, care], ['Pizzaria', 450, -478, food([['Pizza', 38]])], ['Lanchonete', -450, -478, food([['Sanduíche', 20], ['Água', 6]])],
+ ['Hortifruti', 850, 22, food([['Maçã', 4], ['Suco', 9]])], ['Adega de Sucos', -850, 22, food([['Suco', 11], ['Água', 5]])], ['Empório', 850, 822, food([['Maçã', 6], ['Pizza', 45]])], ['Drogaria', -850, 822, care],
+ ['Mercadinho', 850, -878, food([['Água', 7], ['Sanduíche', 17]])], ['Cantina', -850, -878, food([['Pizza', 36], ['Suco', 12]])], ['Quitanda', 1150, 422, food([['Maçã', 5]])], ['Conveniência', -1150, -478, food([['Água', 9], ['Sanduíche', 22]])]
+].forEach((s, i) => { SHOPS.push(s); COLORS.push([0x1565c0, 0xc62828, 0x2e7d32, 0x6a1b9a][i % 4]); });
+/* ---------- Casas realistas ---------- */
+const HM = { wall: [0xf2e3c9, 0xd7e3ea, 0xe9c9b8, 0xdfe8d2].map(c => std(c, { map: noise('#f4f1ea', ['#e6e2da', '#ffffff'], 3, 2) })), roof: std(0xa0452f, { map: noise('#c8c0bc', ['#8f8784', '#e8e0dc'], 2, 2) }),
+  glass: std(0x6fa8cf, { metalness: .6, roughness: .1 }), white: std(0xffffff), wood: std(0x6d4426), brick: std(0x9a5b45), fence: std(0xe8e4da) };
+function house(sc, x, z, i) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); sc.add(g);
+  box(g, 10, 3.6, 8, HM.wall[i % 4], 0, 1.8, 0);
+  const tri = new THREE.Shape(); tri.moveTo(-5.6, 0); tri.lineTo(0, 2.8); tri.lineTo(5.6, 0);
+  const geo = new THREE.ExtrudeGeometry(tri, { depth: 8.8, bevelEnabled: false }); geo.translate(0, 0, -4.4); put(g, geo, HM.roof, 0, 3.6, 0);
+  box(g, .8, 2, .8, HM.brick, 2.8, 5.4, -1.5);
+  [-3, 3].forEach(px => { box(g, 2.2, 1.6, .1, HM.white, px, 2, 4.02); box(g, 1.9, 1.35, .12, HM.glass, px, 2, 4.04); box(g, .08, 1.35, .14, HM.white, px, 2, 4.06); box(g, 2.4, .15, .3, HM.white, px, 1.15, 4.1); });
+  box(g, 1.7, 2.6, .12, HM.wood, 0, 1.3, 4.05); box(g, 2.8, .12, 1.4, HM.roof, 0, 2.85, 4.6); box(g, 2.2, .2, 1.2, HM.fence, 0, .1, 4.6);
+  [-6, -4.5, -3, 3, 4.5, 6].forEach(px => box(g, .12, .9, .12, HM.fence, px, .45, 7)); [-4.5, 4.5].forEach(px => box(g, 3.1, .1, .08, HM.fence, px, .75, 7));
+  SOLID.push({ x, z, w: 5, d: 4 }); BUILDS.push({ name: 'Casa', x, z: z + 4.9, floors: 1 + i % 2 });
+}
+const world17 = World.prototype.build;
+World.prototype.build = function () {
+  world17.call(this);
+  let i = 0;
+  [-650, -450, -250, 150, 350, 550].forEach(x => [-620, -420, -220, 180, 380, 580].forEach(z => {
+    const hx = x + 18, free = !SOLID.some(s => s.w && Math.abs(hx - s.x) < s.w + 9 && Math.abs(z - s.z) < s.d + 10) && !hitShop(hx, z, 6, 6);
+    if (free) house(this.scene, hx, z, i++);
+  }));
+};
+const addB17 = World.prototype.addBuilding;
+World.prototype.addBuilding = function (x, z, w, h, d, color) {
+  const n = SOLID.length; addB17.call(this, x, z, w, h, d, color);
+  const s = SOLID[n]; if (!s) return;
+  box(this.scene, 3.4, .18, 1.6, HM.roof, s.x, 2.95, s.z + s.d + .6);
+  [-.22, .22].forEach(k => box(this.scene, 1.6, .9, 1.2, HM.fence, s.x + k * w, h + .7, s.z - d * .25));
+};
+/* ---------- Mapa grande ---------- */
+const NAMES = new Map(), draw17 = drawStore;
+drawStore = function (s) { draw17(s); if (s.name) NAMES.set(s.id, s); };
+let map, zoom = false;
+function drawMap() {
+  const c = map.getContext('2d'), S = map.width = innerWidth, H = map.height = innerHeight, me = player.mesh.position.x < 2500 ? player.mesh.position : outside || player.mesh.position;
+  const k = H / 2900 * (zoom ? 4 : 1), X = x => S / 2 + (x - (zoom ? me.x : 0)) * k, Y = z => H / 2 + (z - (zoom ? me.z : 0)) * k;
+  c.fillStyle = '#6aa84f'; c.fillRect(0, 0, S, H); c.fillStyle = '#555';
+  [-1300, -1100, -900, -700, -600, -500, -400, -300, -200, -100, -50, 0, 50, 100, 200, 300, 400, 500, 600, 700, 900, 1100, 1300].forEach(r => { c.fillRect(X(-1400), Y(r) - 1, 2800 * k, 2); c.fillRect(X(r) - 1, Y(-1400), 2, 2800 * k); });
+  BUILDS.forEach(b => { c.fillStyle = b.name === 'Casa' ? '#c0603f' : b.name === 'Fábrica' ? '#444' : '#dfe3ea'; const s = Math.max(3, 10 * k); c.fillRect(X(b.x) - s / 2, Y(b.z) - s, s, s); });
+  c.font = 'bold 11px sans-serif'; c.textAlign = 'center';
+  const tag = (x, z, t, col) => { c.fillStyle = col; c.beginPath(); c.arc(X(x), Y(z), 4, 0, 7); c.fill(); c.fillStyle = '#000'; c.fillText(t, X(x) + 1, Y(z) - 5); c.fillStyle = '#fff'; c.fillText(t, X(x), Y(z) - 6); };
+  SHOPS.forEach(s => tag(s[1], s[2], s[0], '#ffca28'));
+  NAMES.forEach(s => tag(s.x, s.z, `${s.name} (${s.owner})`, '#29b6f6'));
+  tag(me.x, me.z, 'VOCÊ', '#e53935');
+  c.fillStyle = '#000a'; c.fillRect(0, 0, S, 24); c.fillStyle = '#fff'; c.fillText('Toque para ampliar ou reduzir. ✖ fecha no canto direito.', S / 2, 16); c.font = 'bold 22px sans-serif'; c.fillText('✖', S - 20, 20);
+}
+function toggleMap() {
+  if (!map) { map = document.createElement('canvas'); map.style.cssText = 'position:fixed;inset:0;z-index:300;display:none'; document.body.appendChild(map);
+    map.onclick = e => { if (e.clientX > innerWidth - 60 && e.clientY < 60) map.style.display = 'none'; else { zoom = !zoom; drawMap(); } }; }
+  map.style.display = map.style.display === 'none' ? 'block' : 'none'; if (map.style.display === 'block') drawMap();
+}
+/* ---------- Tela cheia, PC e desempenho ---------- */
+document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = '#000000');
+const full = () => { if (MOBILE && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(e => console.warn(e)); };
+addEventListener('click', full);
+const start17 = initGame; let on17 = false;
+initGame = function (data) {
+  start17(data); if (on17) return; on17 = true;
+  renderer.setPixelRatio(MOBILE ? 1 : Math.min(devicePixelRatio || 1, 1.5)); renderer.setSize(innerWidth, innerHeight);
+  if (MOBILE) scene.traverse(o => { if (o.isDirectionalLight) o.castShadow = false; });
+  const mm = document.getElementById('minimap'); if (mm) { mm.style.pointerEvents = 'auto'; mm.addEventListener('click', toggleMap); }
+  addEventListener('keydown', e => { if (e.code === 'KeyM') toggleMap(); if (e.key === 'Shift') player.isRunning = true; });
+  addEventListener('keyup', e => { if (e.key === 'Shift') player.isRunning = false; });
+  if (!MOBILE) {
+    document.querySelectorAll('#joystick, #joystick-zone, #btn-run').forEach(el => el.style.display = 'none');
+    const help = document.createElement('div'); help.textContent = 'WASD andar/dirigir · Shift correr · E usar · M mapa · Espaço derrapar · arraste o mouse para girar';
+    help.style.cssText = 'position:fixed;bottom:4px;left:50%;transform:translateX(-50%);background:#0008;color:#fff;font:12px sans-serif;padding:4px 10px;border-radius:8px;z-index:60;white-space:nowrap'; document.body.appendChild(help);
+  }
+  const movers = new Set([player.mesh, ...vehicles.cars, ...npcs.npcs, ...traffic.map(t => t.car)]);
+  setInterval(() => { // esconde o que está longe
+    const p = player.mesh.position, far = MOBILE ? 380 : 600;
+    scene.children.forEach(o => {
+      if (o.isLight || o.isInstancedMesh || o.isPoints || o.isSprite && o.scale.x > 20 || o === dome || (o.position.x === 0 && o.position.z === 0 && !movers.has(o))) return;
+      const g = o.geometry; if (g) { if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius > 60) return; }
+      if (!movers.has(o)) o.visible = Math.abs(o.position.x - p.x) < far && Math.abs(o.position.z - p.z) < far;
+    });
+  }, 700);
 };
 </script>
   <script>
